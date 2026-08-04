@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BioLock &mdash; Users</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-left">
+        <button class="hamburger" id="hamburgerBtn" aria-label="Toggle menu">&#9776;</button>
+        <div class="brand">
+            <a href="dashboard.html" class="brand-link">
+                <span class="brand-icon">
+                    <svg viewBox="0 0 48 48" width="30" height="30" fill="none" style="color:#FF6A00">
+                        <path d="M24 4 L42 12 V22 C42 33 34.5 41 24 44 C13.5 41 6 33 6 22 V12 Z" stroke="currentColor" stroke-width="2.4"/>
+                        <path d="M24 16 a8 8 0 0 1 8 8 v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M24 16 a8 8 0 0 0 -8 8 v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M24 20 a4 4 0 0 1 4 4 v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M24 20 a4 4 0 0 0 -4 4 v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <circle cx="24" cy="24" r="1.8" fill="currentColor"/>
+                    </svg>
+                </span>
+                <span class="brand-name">BioLock</span>
+            </a>
+        </div>
+    </div>
+    <nav class="topnav" id="topNav">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="users.html" class="active">Users</a>
+        <a href="logs.html">Logs</a>
+    </nav>
+    <div class="topbar-right">
+        <span class="admin-name" id="adminName"></span>
+        <a href="#" class="logout-link" id="logoutLink">Logout</a>
+    </div>
+</header>
+
+<main class="page-content">
+    <h1 class="page-title">User Management</h1>
+
+    <div class="toolbar">
+        <form class="search-form" id="searchForm">
+            <input type="text" id="searchInput" placeholder="Search user name or fingerprint ID...">
+            <button type="submit" class="btn-secondary">Search</button>
+        </form>
+        <button class="btn-primary" onclick="openUserModal()">+ Add User</button>
+    </div>
+
+    <div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr><th>ID</th><th>Name</th><th>Fingerprint ID</th><th>Role</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="usersBody"></tbody>
+    </table>
+    </div>
+</main>
+
+<div class="modal-overlay" id="userModalOverlay">
+    <div class="modal">
+        <h2 id="modalTitle">Add User</h2>
+        <form id="userForm">
+            <input type="hidden" id="f_id">
+
+            <label>Name</label>
+            <input type="text" id="f_name" required>
+
+            <label>Email</label>
+            <input type="email" id="f_email">
+
+            <label>Contact</label>
+            <input type="text" id="f_contact">
+
+            <label>Fingerprint ID</label>
+            <input type="text" id="f_fingerprintId" required>
+
+            <label>Role</label>
+            <select id="f_role">
+                <option>Admin</option>
+                <option>Employee</option>
+                <option>Student</option>
+            </select>
+
+            <label>Status</label>
+            <select id="f_status">
+                <option>Active</option>
+                <option>Inactive</option>
+            </select>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" onclick="closeUserModal()">Cancel</button>
+                <button type="submit" class="btn-primary">Save User</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+    requireLogin();
+
+    function renderUsers() {
+        var query = document.getElementById("searchInput").value.trim().toLowerCase();
+        var users = getUsers().filter(function (u) {
+            if (!query) return true;
+            return u.name.toLowerCase().includes(query) ||
+                   u.fingerprintId.toLowerCase().includes(query) ||
+                   (u.email || "").toLowerCase().includes(query);
+        }).sort(function (a, b) { return b.id - a.id; });
+
+        var body = document.getElementById("usersBody");
+        body.innerHTML = "";
+        users.forEach(function (u) {
+            var tr = document.createElement("tr");
+            tr.innerHTML =
+                "<td>" + String(u.id).padStart(3, "0") + "</td>" +
+                "<td>" + escapeHtml(u.name) + "</td>" +
+                "<td>" + escapeHtml(u.fingerprintId) + "</td>" +
+                "<td>" + escapeHtml(u.role) + "</td>" +
+                '<td><span class="badge ' + (u.status === "Active" ? "badge-success" : "badge-muted") + '">' + u.status + "</span></td>" +
+                '<td class="actions-cell">' +
+                    '<button class="btn-link" data-edit="' + u.id + '">Edit</button>' +
+                    '<button class="btn-link danger" data-delete="' + u.id + '">Delete</button>' +
+                "</td>";
+            body.appendChild(tr);
+        });
+        if (users.length === 0) {
+            body.innerHTML = '<tr><td colspan="6">No users found.</td></tr>';
+        }
+
+        body.querySelectorAll("[data-edit]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                var id = Number(btn.getAttribute("data-edit"));
+                var user = getUsers().find(function (u) { return u.id === id; });
+                openUserModal(user);
+            });
+        });
+        body.querySelectorAll("[data-delete]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                if (!confirm("Delete this user?")) return;
+                var id = Number(btn.getAttribute("data-delete"));
+                var users = getUsers().filter(function (u) { return u.id !== id; });
+                saveUsers(users);
+                renderUsers();
+            });
+        });
+    }
+
+    function openUserModal(user) {
+        document.getElementById("modalTitle").textContent = user ? "Edit User" : "Add User";
+        document.getElementById("f_id").value = user ? user.id : "";
+        document.getElementById("f_name").value = user ? user.name : "";
+        document.getElementById("f_email").value = user ? (user.email || "") : "";
+        document.getElementById("f_contact").value = user ? (user.contact || "") : "";
+        document.getElementById("f_fingerprintId").value = user ? user.fingerprintId : "";
+        document.getElementById("f_role").value = user ? user.role : "Student";
+        document.getElementById("f_status").value = user ? user.status : "Active";
+        document.getElementById("userModalOverlay").classList.add("open");
+    }
+    function closeUserModal() {
+        document.getElementById("userModalOverlay").classList.remove("open");
+    }
+
+    document.getElementById("userForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var id = document.getElementById("f_id").value;
+        var name = document.getElementById("f_name").value.trim();
+        var fingerprintId = document.getElementById("f_fingerprintId").value.trim();
+        if (!name || !fingerprintId) {
+            alert("Name and Fingerprint ID are required.");
+            return;
+        }
+
+        var users = getUsers();
+        var record = {
+            name: name,
+            email: document.getElementById("f_email").value.trim(),
+            contact: document.getElementById("f_contact").value.trim(),
+            fingerprintId: fingerprintId,
+            role: document.getElementById("f_role").value,
+            status: document.getElementById("f_status").value,
+        };
+
+        if (id) {
+            var idx = users.findIndex(function (u) { return u.id === Number(id); });
+            if (idx > -1) users[idx] = Object.assign({ id: Number(id) }, record);
+        } else {
+            var nextId = users.reduce(function (max, u) { return Math.max(max, u.id); }, 0) + 1;
+            users.push(Object.assign({ id: nextId }, record));
+        }
+
+        saveUsers(users);
+        closeUserModal();
+        renderUsers();
+    });
+
+    document.getElementById("searchForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        renderUsers();
+    });
+
+    renderUsers();
+</script>
+</body>
+</html>

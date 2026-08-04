@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BioLock &mdash; Login</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body class="login-body">
+<div class="login-card">
+    <div class="brand-badge">
+        <a href="dashboard.html" title="BioLock Dashboard">
+            <svg viewBox="0 0 48 48" width="30" height="30" fill="none" style="color:#FF6A00">
+                <path d="M24 4 L42 12 V22 C42 33 34.5 41 24 44 C13.5 41 6 33 6 22 V12 Z" stroke="currentColor" stroke-width="2.4"/>
+                <path d="M24 16 a8 8 0 0 1 8 8 v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M24 16 a8 8 0 0 0 -8 8 v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M24 20 a4 4 0 0 1 4 4 v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M24 20 a4 4 0 0 0 -4 4 v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="24" cy="24" r="1.8" fill="currentColor"/>
+            </svg>
+        </a>
+    </div>
+    <h1>BioLock</h1>
+    <p class="subtitle">Smart Biometric Door Lock System</p>
+
+    <div class="alert alert-error" id="loginError" style="display:none;"></div>
+
+    <form id="loginForm" novalidate>
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" autocomplete="username">
+
+        <label for="password">Password</label>
+        <div class="password-wrap">
+            <input type="password" id="password" name="password" autocomplete="current-password">
+            <button type="button" id="togglePassword" class="toggle-pw" aria-label="Show password">SHOW</button>
+        </div>
+
+        <label class="checkbox-label">
+            <input type="checkbox" id="remember"> Remember Me
+        </label>
+
+        <button type="submit" class="btn-primary btn-block">Sign In</button>
+    </form>
+
+    <a href="#" class="forgot-link">Forgot Password?</a>
+
+    <p class="hint">Default: <code>admin</code> / <code>admin123</code></p>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+    var remembered = localStorage.getItem("biolock_remember_user");
+    if (remembered) {
+        document.getElementById("username").value = remembered;
+        document.getElementById("remember").checked = true;
+    }
+
+    if (isLoggedIn()) {
+        window.location.href = "dashboard.html";
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var username = document.getElementById("username").value.trim();
+        var password = document.getElementById("password").value;
+        var remember = document.getElementById("remember").checked;
+        var errorBox = document.getElementById("loginError");
+
+        var errors = [];
+        if (!username) errors.push("Username is required.");
+        if (!password) errors.push("Password is required.");
+
+        if (errors.length === 0 && !(username === DEFAULT_ADMIN.username && password === DEFAULT_ADMIN.password)) {
+            errors.push("Incorrect username or password.");
+        }
+
+        if (errors.length > 0) {
+            errorBox.innerHTML = errors.map(function (e) { return "<div>" + escapeHtml(e) + "</div>"; }).join("");
+            errorBox.style.display = "block";
+            return;
+        }
+
+        if (remember) {
+            localStorage.setItem("biolock_remember_user", username);
+        } else {
+            localStorage.removeItem("biolock_remember_user");
+        }
+
+        sessionStorage.setItem("biolock_session", "1");
+        window.location.href = "dashboard.html";
+    });
+</script>
+</body>
+</html>
